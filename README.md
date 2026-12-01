@@ -12,6 +12,15 @@ Reproduced on the author's own camera, for study of hardware the author owns.
 - **`docs/gx8-usb-service.md`** — the method, the GX8-specific findings (ARM CPU, memory map,
   cipher, the touchscreen keep-alive), and a step-by-step to reproduce it on your own GX8.
 - **`tools/`** — read-only service-USB reader + the offline key-scan / verify / decrypt tools.
+  Uses `libusb_package` on Windows and falls back to system `libusb1` on Linux/macOS (on Linux,
+  grant non-root access to `04da:2370` via udev:
+  `SUBSYSTEM=="usb", ATTR{idVendor}=="04da", ATTR{idProduct}=="2370", MODE="0666", TAG+="uaccess"`).
+
+## Also verified on
+
+- **DMC-GX80 / DMC-GX85 (`MC262`)** — same `04da:2370` vendor USB service interface and ARMv7
+  image base at `0x80000000`; key recovered read-only from v1.0 RAM (`0x807CE5E4`) on Linux,
+  decrypting and SHA-256 verifying all 21/21 encrypted sections of official `GX80_V13.bin`.
 
 ## What's NOT here (on purpose)
 

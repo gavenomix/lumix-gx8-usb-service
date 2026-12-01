@@ -65,9 +65,13 @@ PYLIBS = os.environ.get(
 if PYLIBS and PYLIBS not in sys.path:
     sys.path.insert(0, PYLIBS)
 
+import usb.backend.libusb1
 import usb.core
 import usb.util
-import libusb_package
+try:
+    import libusb_package
+except ImportError:
+    libusb_package = None
 
 VID = 0x04DA
 PID = 0x2370
@@ -397,12 +401,25 @@ def validate_block_reply(reply):
 
 def open_camera():
     """Open 04da:2370. No configuration change, no interface reset, no device reset."""
-    backend = libusb_package.get_libusb1_backend()
+    if libusb_package is not None:
+        backend = libusb_package.get_libusb1_backend()
+    else:
+        backend = usb.backend.libusb1.get_backend()
+    if backend is None:
+        print("libusb1 backend not found. Install libusb1 (Linux/macOS) or libusb-package (Windows).")
+        sys.exit(1)
     dev = usb.core.find(idVendor=VID, idProduct=PID, backend=backend)
     if dev is None:
         print("Device 04da:2370 not found.")
-        print("The GX8 must be in service mode, and WinUSB must be bound to that interface.")
+        print("The camera must be in service mode, with WinUSB (Windows) or udev permissions (Linux).")
         sys.exit(1)
+    if libusb_package is None:
+        try:
+            if dev.is_kernel_driver_active(0):
+                dev.detach_kernel_driver(0)
+        except (NotImplementedError, usb.core.USBError):
+            pass
+        usb.util.claim_interface(dev, 0)
     return dev
 
 
