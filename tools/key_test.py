@@ -183,13 +183,16 @@ def selftest():
 
 
 # ---------------------------------------------------------------- firmware ----
-DIR_START, ENTRY, COUNT, LEADIN = 0x2EC, 0x5C, 23, 0x200
+DIR_COUNT_OFF, DIR_START, ENTRY, DEFAULT_COUNT, LEADIN = 0x2E8, 0x2EC, 0x5C, 23, 0x200
 
 
 def load_sections(path):
     data = open(path, "rb").read()
+    count = struct.unpack_from("<I", data, DIR_COUNT_OFF)[0]
+    if not (1 <= count <= 64):
+        count = DEFAULT_COUNT
     secs = {}
-    for i in range(COUNT):
+    for i in range(count):
         ent = data[DIR_START + i * ENTRY:DIR_START + (i + 1) * ENTRY]
         name = ent[:12].split(b"\x00")[0].decode("latin-1")
         off, size, aux, typ = struct.unpack_from("<IIII", ent, 12)
